@@ -37,6 +37,14 @@ const parseCookies = cookie => {
   })
 }
 
+const parseLuckyValue = text => {
+  const result = text.match(/幸运值[\s\S]{0,80}?(\d+)\s*\/\s*\d+/)
+  if (!result) {
+    throw new Error('未找到幸运值')
+  }
+  return Number(result[1])
+}
+
 const request = (page, path) =>
   page.evaluate(
     path => fetch(`https://api.juejin.cn${path}`, { credentials: 'include' }).then(response => response.json()),
@@ -63,6 +71,11 @@ const clickAndRead = async (page, action, endpoint) => {
     throw new Error(result.err_msg)
   }
   return result.data
+}
+
+const getLuckyValue = async page => {
+  await page.getByText('幸运值').first().waitFor({ state: 'visible' })
+  return parseLuckyValue(await page.locator('body').innerText())
 }
 
 const message = () => `
@@ -118,15 +131,15 @@ const main = async () => {
       growth.lotteryName = result.lottery_name
     }
 
-    const [counts, point, lucky] = await Promise.all([
+    const [counts, point, luckyValue] = await Promise.all([
       request(page, '/growth_api/v1/get_counts'),
       request(page, '/growth_api/v1/get_cur_point'),
-      request(page, '/growth_api/v1/lottery_lucky/my_lucky'),
+      getLuckyValue(page),
     ])
     growth.contCount = counts.data.cont_count
     growth.sumCount = counts.data.sum_count
     growth.sumPoint = point.data
-    growth.luckyValue = lucky.data.total_value
+    growth.luckyValue = luckyValue
 
     const result = message()
     console.log(`::notice title=掘金任务成功::${result.replace(/\n/g, ' | ')}`)
@@ -144,4 +157,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { parseCookies }
+module.exports = { parseCookies, parseLuckyValue }
