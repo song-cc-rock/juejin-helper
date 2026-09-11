@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { parseCookies, parseLuckyValue } = require('../src/main.js')
+const { parseCookies, parseLuckyValue, request } = require('../src/main.js')
 
 test('解析 Cookie 请求头', () => {
   assert.deepEqual(parseCookies('session=abc; token=a=b'), [
@@ -16,4 +16,21 @@ test('拒绝空 Cookie', () => {
 test('解析页面幸运值', () => {
   assert.equal(parseLuckyValue('幸运值 266/6000'), 266)
   assert.throws(() => parseLuckyValue('幸运值加载中'), /未找到幸运值/)
+})
+
+test('页面跳转时重试读取请求', async () => {
+  let attempts = 0
+  const page = {
+    waitForLoadState: async () => {},
+    evaluate: async () => {
+      attempts++
+      if (attempts === 1) {
+        throw new Error('Execution context was destroyed')
+      }
+      return { err_no: 0 }
+    },
+  }
+
+  assert.deepEqual(await request(page, '/user_api/v1/user/get'), { err_no: 0 })
+  assert.equal(attempts, 2)
 })

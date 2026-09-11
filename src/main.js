@@ -45,11 +45,21 @@ const parseLuckyValue = text => {
   return Number(result[1])
 }
 
-const request = (page, path) =>
-  page.evaluate(
-    path => fetch(`https://api.juejin.cn${path}`, { credentials: 'include' }).then(response => response.json()),
-    path
-  )
+const request = async (page, path) => {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.waitForLoadState('domcontentloaded')
+    try {
+      return await page.evaluate(
+        path => fetch(`https://api.juejin.cn${path}`, { credentials: 'include' }).then(response => response.json()),
+        path
+      )
+    } catch (error) {
+      if (attempt || !error.message.includes('Execution context was destroyed')) {
+        throw error
+      }
+    }
+  }
+}
 
 const findAction = async (page, name) => {
   const button = page.getByRole('button', { name }).first()
@@ -157,4 +167,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { parseCookies, parseLuckyValue }
+module.exports = { parseCookies, parseLuckyValue, request }
