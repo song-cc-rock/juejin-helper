@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { parseCookies, parseLuckyValue, request } = require('../src/main.js')
+const { getLuckyValue, parseCookies, parseLuckyValue, request } = require('../src/main.js')
 
 test('解析 Cookie 请求头', () => {
   assert.deepEqual(parseCookies('session=abc; token=a=b'), [
@@ -33,4 +33,17 @@ test('页面跳转时重试读取请求', async () => {
 
   assert.deepEqual(await request(page, '/user_api/v1/user/get'), { err_no: 0 })
   assert.equal(attempts, 2)
+})
+
+test('等待幸运值页面数据刷新', async () => {
+  let text = '幸运值 0/6000'
+  const page = {
+    getByText: () => ({ first: () => ({ waitFor: async () => {} }) }),
+    locator: () => ({ innerText: async () => text }),
+    waitForFunction: async () => {
+      text = '幸运值 266/6000'
+    },
+  }
+
+  assert.equal(await getLuckyValue(page), 266)
 })

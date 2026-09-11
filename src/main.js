@@ -85,7 +85,23 @@ const clickAndRead = async (page, action, endpoint) => {
 
 const getLuckyValue = async page => {
   await page.getByText('幸运值').first().waitFor({ state: 'visible' })
-  return parseLuckyValue(await page.locator('body').innerText())
+  const readLuckyValue = () => page.locator('body').innerText().then(parseLuckyValue)
+  const luckyValue = await readLuckyValue()
+  if (luckyValue) {
+    return luckyValue
+  }
+
+  await page
+    .waitForFunction(
+      () => {
+        const result = document.body.innerText.match(/幸运值[\s\S]{0,80}?(\d+)\s*\/\s*\d+/)
+        return result && Number(result[1]) > 0
+      },
+      undefined,
+      { timeout: 10000 }
+    )
+    .catch(() => {})
+  return readLuckyValue()
 }
 
 const message = () => `
@@ -167,4 +183,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { parseCookies, parseLuckyValue, request }
+module.exports = { getLuckyValue, parseCookies, parseLuckyValue, request }
