@@ -5,14 +5,16 @@
   "main": "main.js",
   "scripts": {
     "dev": "nodemon ./src/main.js",
-    "serve": "node ./src/main.js"
+    "serve": "node ./src/main.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "axios": "^0.27.2",
-    "nodemailer": "^6.7.6"
+    "nodemailer": "^6.7.6",
+    "playwright": "^1.63.0"
   },
   "devDependencies": {
     "nodemon": "^2.0.16"

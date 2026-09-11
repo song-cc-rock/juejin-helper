@@ -36,12 +36,16 @@
 
 | `Name` | `Value` | `Required` |
 | --- | --- | --- |
-| `COOKIE` | 稀土掘金用户`cookie` | 是 |
+| `COOKIE` | 已登录掘金网页请求中的完整 `cookie` | 是 |
 | `EMAIL` | 邮箱地址 | 否 |
 | `AUTHORIZATION_CODE` | 邮箱`POP3/SMTP`服务授权码 | 否 |
 | `PUSHPLUS_TOKEN` | 微信公众号`pushplus` `token` | 否 |
 | `DINGDING_WEBHOOK` | 钉钉机器人`Webhook` | 否 |
 | `FEISHU_WEBHOOK` | 飞书机器人`Webhook` | 否 |
+
+> 工作流通过 Playwright 的非无头浏览器页面运行（GitHub Actions 使用虚拟显示器），不再需要 `MS_TOKEN`、`A_BOGUS`、`UUID`。Cookie 失效后重新从已登录网页请求中复制并更新 `COOKIE` Secret。
+
+本地验证：`npm install && npx playwright install chromium && npm test && npm run serve`。
 
 ### 效果预览
 
