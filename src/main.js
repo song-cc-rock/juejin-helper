@@ -128,7 +128,9 @@ const main = async () => {
     growth.sumPoint = point.data
     growth.luckyValue = lucky.data.total_value
 
-    pushMessage({ type: 'info', message: message() })
+    const result = message()
+    console.log(`::notice title=掘金任务成功::${result.replace(/\n/g, ' | ')}`)
+    pushMessage({ type: 'info', message: result })
   } finally {
     await browser.close()
   }
@@ -136,7 +138,9 @@ const main = async () => {
 
 if (require.main === module) {
   main().catch(error => {
+    console.error(`::error title=掘金任务失败::${error.message}`)
     pushMessage({ type: 'error', message: error.stack })
+    process.exitCode = 1
   })
 }
 
