@@ -68,6 +68,7 @@ const findAction = async (page, name) => {
   }
 
   const text = page.getByText(name).first()
+  await text.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
   return (await text.isVisible().catch(() => false)) ? text : null
 }
 
@@ -183,4 +184,4 @@ if (require.main === module) {
   })
 }
 
-module.exports = { getLuckyValue, parseCookies, parseLuckyValue, request }
+module.exports = { findAction, getLuckyValue, parseCookies, parseLuckyValue, request }

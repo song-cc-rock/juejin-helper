@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { getLuckyValue, parseCookies, parseLuckyValue, request } = require('../src/main.js')
+const { findAction, getLuckyValue, parseCookies, parseLuckyValue, request } = require('../src/main.js')
 
 test('解析 Cookie 请求头', () => {
   assert.deepEqual(parseCookies('session=abc; token=a=b'), [
@@ -46,4 +46,20 @@ test('等待幸运值页面数据刷新', async () => {
   }
 
   assert.equal(await getLuckyValue(page), 266)
+})
+
+test('等待页面操作按钮渲染', async () => {
+  let visible = false
+  const text = {
+    isVisible: async () => visible,
+    waitFor: async () => {
+      visible = true
+    },
+  }
+  const page = {
+    getByRole: () => ({ first: () => ({ isVisible: async () => false }) }),
+    getByText: () => ({ first: () => text }),
+  }
+
+  assert.equal(await findAction(page, /免费抽奖/), text)
 })
