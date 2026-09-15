@@ -50,16 +50,18 @@ test('等待幸运值页面数据刷新', async () => {
 
 test('等待页面操作按钮渲染', async () => {
   let visible = false
-  const text = {
+  const button = {
     isVisible: async () => visible,
     waitFor: async () => {
       visible = true
     },
   }
   const page = {
-    getByRole: () => ({ first: () => ({ isVisible: async () => false }) }),
-    getByText: () => ({ first: () => text }),
+    getByRole: () => ({ first: () => button }),
+    getByText: () => {
+      throw new Error('真实按钮渲染后不应使用文本兜底')
+    },
   }
 
-  assert.equal(await findAction(page, /免费抽奖/), text)
+  assert.equal(await findAction(page, /免费抽奖/), button)
 })

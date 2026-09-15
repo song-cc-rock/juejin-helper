@@ -52,6 +52,7 @@ const request = async (page, path) => {
 
 const findAction = async (page, name) => {
   const button = page.getByRole('button', { name }).first()
+  await button.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
   if (await button.isVisible().catch(() => false)) {
     return button
   }
