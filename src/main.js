@@ -113,19 +113,18 @@ const main = async () => {
   try {
     const context = await browser.newContext()
     await context.addCookies(parseCookies(COOKIE))
-    const apiPage = await context.newPage()
-    await apiPage.goto('https://juejin.cn/', { waitUntil: 'load' })
     const page = await context.newPage()
 
-    await page.goto('https://juejin.cn/user/center/signin', { waitUntil: 'domcontentloaded' })
-    const user = await request(apiPage, '/user_api/v1/user/get')
+    await page.goto('https://juejin.cn/', { waitUntil: 'load' })
+    const user = await request(page, '/user_api/v1/user/get')
     if (user.err_no !== 0) {
       throw new Error('COOKIE 已失效')
     }
     growth.userName = user.data.user_name
 
-    const today = await request(apiPage, '/growth_api/v2/get_today_status')
+    const today = await request(page, '/growth_api/v2/get_today_status')
     if (!today.data.check_in_done) {
+      await page.goto('https://juejin.cn/user/center/signin', { waitUntil: 'domcontentloaded' })
       const signIn = await findAction(page, /立即签到|去签到|签到/)
       if (!signIn) {
         throw new Error('未找到签到按钮')
@@ -133,15 +132,16 @@ const main = async () => {
       const result = await clickAndRead(page, signIn, '/growth_api/v1/check_in')
       growth.checkedIn = true
       growth.incrPoint = result.incr_point
+      await page.goto('https://juejin.cn/', { waitUntil: 'load' })
     }
 
-    await page.goto('https://juejin.cn/user/center/lottery', { waitUntil: 'domcontentloaded' })
-    const lotteryConfig = await request(apiPage, '/growth_api/v1/lottery_config/get')
+    const lotteryConfig = await request(page, '/growth_api/v1/lottery_config/get')
     if (lotteryConfig.err_no !== 0) {
       throw new Error(lotteryConfig.err_msg)
     }
     growth.freeCount = lotteryConfig.data.free_count || 0
 
+    await page.goto('https://juejin.cn/user/center/lottery', { waitUntil: 'domcontentloaded' })
     if (growth.freeCount > 0) {
       const draw = await findAction(page, /免费抽奖|立即抽奖|开始抽奖/)
       if (!draw) {
@@ -152,10 +152,10 @@ const main = async () => {
       growth.lotteryName = result.lottery_name
     }
 
-    const [counts, point, luckyValue] = await Promise.all([
-      request(apiPage, '/growth_api/v1/get_counts'),
-      request(apiPage, '/growth_api/v1/get_cur_point'),
-      getLuckyValue(page),
+    const luckyValue = await getLuckyValue(page)
+    const [counts, point] = await Promise.all([
+      request(page, '/growth_api/v1/get_counts'),
+      request(page, '/growth_api/v1/get_cur_point'),
     ])
     growth.contCount = counts.data.cont_count
     growth.sumCount = counts.data.sum_count
