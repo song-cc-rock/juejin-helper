@@ -46,19 +46,8 @@ const parseLuckyValue = text => {
 }
 
 const request = async (page, path) => {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await page.waitForLoadState('domcontentloaded')
-    try {
-      return await page.evaluate(
-        path => fetch(`https://api.juejin.cn${path}`, { credentials: 'include' }).then(response => response.json()),
-        path
-      )
-    } catch (error) {
-      if (attempt || !error.message.includes('Execution context was destroyed')) {
-        throw error
-      }
-    }
-  }
+  const response = await page.context().request.get(`https://api.juejin.cn${path}`)
+  return response.json()
 }
 
 const findAction = async (page, name) => {

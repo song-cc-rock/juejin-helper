@@ -18,21 +18,21 @@ test('解析页面幸运值', () => {
   assert.throws(() => parseLuckyValue('幸运值加载中'), /未找到幸运值/)
 })
 
-test('页面跳转时重试读取请求', async () => {
-  let attempts = 0
+test('通过浏览器上下文读取接口', async () => {
+  let requestedUrl = ''
   const page = {
-    waitForLoadState: async () => {},
-    evaluate: async () => {
-      attempts++
-      if (attempts === 1) {
-        throw new Error('Execution context was destroyed')
-      }
-      return { err_no: 0 }
-    },
+    context: () => ({
+      request: {
+        get: async url => {
+          requestedUrl = url
+          return { json: async () => ({ err_no: 0 }) }
+        },
+      },
+    }),
   }
 
   assert.deepEqual(await request(page, '/user_api/v1/user/get'), { err_no: 0 })
-  assert.equal(attempts, 2)
+  assert.equal(requestedUrl, 'https://api.juejin.cn/user_api/v1/user/get')
 })
 
 test('等待幸运值页面数据刷新', async () => {
