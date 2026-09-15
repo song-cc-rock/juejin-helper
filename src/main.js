@@ -46,8 +46,10 @@ const parseLuckyValue = text => {
 }
 
 const request = async (page, path) => {
-  const response = await page.context().request.get(`https://api.juejin.cn${path}`)
-  return response.json()
+  return page.evaluate(
+    path => fetch(`https://api.juejin.cn${path}`, { credentials: 'include' }).then(response => response.json()),
+    path
+  )
 }
 
 const findAction = async (page, name) => {
@@ -111,16 +113,18 @@ const main = async () => {
   try {
     const context = await browser.newContext()
     await context.addCookies(parseCookies(COOKIE))
+    const apiPage = await context.newPage()
+    await apiPage.goto('https://juejin.cn/', { waitUntil: 'load' })
     const page = await context.newPage()
 
     await page.goto('https://juejin.cn/user/center/signin', { waitUntil: 'domcontentloaded' })
-    const user = await request(page, '/user_api/v1/user/get')
+    const user = await request(apiPage, '/user_api/v1/user/get')
     if (user.err_no !== 0) {
       throw new Error('COOKIE 已失效')
     }
     growth.userName = user.data.user_name
 
-    const today = await request(page, '/growth_api/v2/get_today_status')
+    const today = await request(apiPage, '/growth_api/v2/get_today_status')
     if (!today.data.check_in_done) {
       const signIn = await findAction(page, /立即签到|去签到|签到/)
       if (!signIn) {
@@ -132,7 +136,7 @@ const main = async () => {
     }
 
     await page.goto('https://juejin.cn/user/center/lottery', { waitUntil: 'domcontentloaded' })
-    const lotteryConfig = await request(page, '/growth_api/v1/lottery_config/get')
+    const lotteryConfig = await request(apiPage, '/growth_api/v1/lottery_config/get')
     if (lotteryConfig.err_no !== 0) {
       throw new Error(lotteryConfig.err_msg)
     }
@@ -149,8 +153,8 @@ const main = async () => {
     }
 
     const [counts, point, luckyValue] = await Promise.all([
-      request(page, '/growth_api/v1/get_counts'),
-      request(page, '/growth_api/v1/get_cur_point'),
+      request(apiPage, '/growth_api/v1/get_counts'),
+      request(apiPage, '/growth_api/v1/get_cur_point'),
       getLuckyValue(page),
     ])
     growth.contCount = counts.data.cont_count

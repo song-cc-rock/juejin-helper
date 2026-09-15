@@ -18,21 +18,17 @@ test('解析页面幸运值', () => {
   assert.throws(() => parseLuckyValue('幸运值加载中'), /未找到幸运值/)
 })
 
-test('通过浏览器上下文读取接口', async () => {
-  let requestedUrl = ''
+test('通过网页上下文读取接口', async () => {
+  let requestedPath = ''
   const page = {
-    context: () => ({
-      request: {
-        get: async url => {
-          requestedUrl = url
-          return { json: async () => ({ err_no: 0 }) }
-        },
-      },
-    }),
+    evaluate: async (_, path) => {
+      requestedPath = path
+      return { err_no: 0 }
+    },
   }
 
   assert.deepEqual(await request(page, '/user_api/v1/user/get'), { err_no: 0 })
-  assert.equal(requestedUrl, 'https://api.juejin.cn/user_api/v1/user/get')
+  assert.equal(requestedPath, '/user_api/v1/user/get')
 })
 
 test('等待幸运值页面数据刷新', async () => {
